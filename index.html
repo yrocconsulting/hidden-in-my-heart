@@ -253,12 +253,14 @@ build:{name:"Build the verse",desc:"Tap the words in order",w:1.5,why:"Putting t
 cues:{name:"Letter cues",desc:"Recite from first letters only",w:1.5,why:"First letters give just enough of a prompt for you to recall each word yourself. Peeking is allowed, but costs a little."},
 fade:{name:"Disappearing words",desc:"Words vanish as you recite",w:1.5,why:"Removing a few words each round moves you from reading to reciting without one big jump."},
 first:{name:"First-letter typing",desc:"Type each word's first letter",w:2.5,why:"Typing only the first letter makes you recall every word in order, quickly, with nothing on screen to read."},
-type:{name:"Type it out",desc:"Write the whole verse from memory",w:3,why:"Writing it all from memory is the real test. Score 95% or more and the verse counts as memorized."},
+type:{name:"Type it out",desc:"Write the reference and verse from memory",w:3,why:"Writing the reference and every word from memory is the real test. Score 95% or more with the reference exactly right, and the verse counts as memorized."},
+name:{name:"Name the reference",desc:"See the verse, type where it's found",w:1.5,why:"Knowing the address of a verse lets you find it, share it and keep it tied to its context. Abbreviations are fine, like Gen 1:1 or 1 Thess 5:17."},
 ref:{name:"Reference quiz",desc:"Match verses to their references",w:1,why:"Knowing where a verse lives helps you find it, share it, and keep it tied to its context."},
 flash:{name:"Recall check",desc:"See the reference, say the verse",w:0,why:"Short recall checks spread across the weeks keep older verses from fading. This is how the verses stay hidden in your heart."}
 };
 const ORDER=Object.keys(MODES);
-const DAYPLAN=[["read","blanks1"],["blanks2","build"],["cues","fade"],["blanks3","first"],["first","ref"],["type","fade"],["type","flash"]];
+const DAYPLAN=[["read","blanks1"],["blanks2","build","name"],["cues","fade"],["blanks3","first","name"],["first","ref"],["type","fade","name"],["type","flash"]];
+const HIDEREF=new Set(["blanks3","first","type","name"]);
 const LS="hidden-heart.niv84";
 const DAYNAMES=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 
@@ -276,6 +278,20 @@ const split=w=>{const m=w.match(/^([^A-Za-z0-9]*)(.*?)([^A-Za-z0-9]*)$/);return{
 const words=id=>VERSES[id][1].replace(/—/g,"— ").split(/\s+/).filter(Boolean);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const clamp=x=>Math.max(0,Math.min(1,x));
+const BOOKS=[...new Set(VERSES.map(v=>v[0].replace(/\s+\d+:.*$/,"")))];
+const bnorm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");
+const ALIAS={jn:"John",jhn:"John",jas:"James",mt:"Matthew",lk:"Luke",pss:"Psalm",prv:"Proverbs",php:"Philippians",phl:"Philippians",jr:"Jeremiah"};
+const parseRef=s=>{const m=String(s).trim().match(/^(.*?)\s*(\d+)\s*[:.\s]\s*(\d+)(?:\s*[-–—]\s*(\d+))?\s*$/);return m?{book:m[1],ch:+m[2],v1:+m[3],v2:m[4]?+m[4]:null}:null};
+function matchBook(u){u=bnorm(u);if(!u)return null;if(ALIAS[u])return ALIAS[u];const hits=BOOKS.filter(b=>{const n=bnorm(b);return n===u||n+"s"===u||(u.length>=2&&n.startsWith(u))});const exact=hits.find(b=>bnorm(b)===u||bnorm(b)+"s"===u);return exact||(hits.length===1?hits[0]:null)}
+function refCheck(input,id){
+  const t=parseRef(VERSES[id][0]),u=parseRef(input),ans=VERSES[id][0];
+  if(!u)return{s:0,html:`<p class="stat">You wrote “${esc(input.trim())}”. The reference is <b>${esc(ans)}</b>. Write it as book, chapter and verse, like Gen 1:1.</p>`};
+  const bk=matchBook(u.book)===t.book,ch=u.ch===t.ch,vs=u.v1===t.v1&&(u.v2===null||u.v2===t.v2),part=vs&&t.v2!==null&&u.v2===null;
+  const s=.4*bk+.3*ch+.3*(vs?(part?.8:1):0);
+  const bits=[bk?"book right":"book wrong",ch?"chapter right":"chapter wrong",vs?(part?"verse right, but it runs to "+t.v2:"verse right"):"verse wrong"];
+  return{s,html:`<p class="stat">You wrote “${esc(input.trim())}”. ${s===1?"Exactly right":`It's <b>${esc(ans)}</b>: ${bits.join(", ")}`}.</p>`};
+}
+const markRef=id=>{(S.v[id]||(S.v[id]={b:{},n:0})).rk=true};
 const $=s=>document.querySelector(s);
 
 const fresh=()=>({ver:1,ws:0,start:weekStartOf(today(),0),plan:VERSES.map((_,i)=>i),v:{},days:{},log:[],total:0,u:0});
@@ -299,7 +315,7 @@ const weekStart=()=>addDays(S.start,wk()*7);
 const TOTW=ORDER.reduce((a,m)=>a+MODES[m].w,0);
 const best=id=>(S.v[id]||{}).b||{};
 const mastery=id=>Math.round(ORDER.reduce((a,m)=>a+(best(id)[m]||0)*MODES[m].w,0)/TOTW*100);
-const memorized=id=>(best(id).type||0)>=.95;
+const memorized=id=>(best(id).type||0)>=.95&&!!(S.v[id]||{}).rk;
 const label=m=>MODES[m].name+(MODES[m].lvl?" · "+MODES[m].lvl:"");
 const pastIds=()=>{const out=[],w=wk(),cur=curId();for(let i=Math.max(0,w-VERSES.length);i<w;i++){const id=idAt(i);if(id!==cur&&!out.includes(id))out.push(id)}return out};
 const reviewId=()=>{const p=pastIds();if(!p.length)return null;return p.slice().sort((a,b)=>((S.v[a]||{}).last||"").localeCompare((S.v[b]||{}).last||""))[0]};
@@ -431,10 +447,10 @@ function vVerses(){
 /* ---------- drills ---------- */
 function vDrill(){
   const {mode,id}=view,M=MODES[mode];
-  $("#stage").innerHTML=`<article class="card"><div class="dhead"><button class="ghost" data-go="today">‹ This week</button><h2>${esc(label(mode))}</h2><span class="r">${mode==="ref"?"5 questions":esc(VERSES[id][0])}</span></div><div id="dz"></div></article>`;
+  $("#stage").innerHTML=`<article class="card"><div class="dhead"><button class="ghost" data-go="today">‹ This week</button><h2>${esc(label(mode))}</h2><span class="r">${mode==="ref"?"5 questions":HIDEREF.has(mode)?"Reference hidden":esc(VERSES[id][0])}</span></div><div id="dz"></div></article>`;
   $("#below").innerHTML=`<p class="why"><b>Why this works.</b> ${esc(M.why)}</p>`;
   const el=$("#dz");
-  ({read,blanks1:(e,i)=>blanks(e,i,1),blanks2:(e,i)=>blanks(e,i,2),blanks3:(e,i)=>blanks(e,i,3),build,cues,fade,first,type:typeIt,ref:refQuiz,flash})[mode](el,id);
+  ({read,blanks1:(e,i)=>blanks(e,i,1),blanks2:(e,i)=>blanks(e,i,2),blanks3:(e,i)=>blanks(e,i,3),build,cues,fade,first,type:typeIt,name:nameRef,ref:refQuiz,flash})[mode](el,id);
 }
 function grade(el,cb){
   const g=document.createElement("div");g.className="grade";
@@ -515,18 +531,25 @@ function first(el,id){
   setTimeout(()=>{if(inp.isConnected)inp.focus({preventScroll:true})},50);
 }
 function typeIt(el,id){
-  el.innerHTML=`<label class="lbl" for="ta">Write ${esc(VERSES[id][0])} from memory</label><textarea id="ta" rows="5" autocapitalize="sentences" spellcheck="false" placeholder="Start typing…"></textarea><div class="row" id="tr"><button class="pri" id="chk">Check my verse</button></div><p class="hint">Every word counts. Punctuation and capital letters don't.</p><div id="out"></div>`;
+  el.innerHTML=`<label class="lbl" for="rf">Reference</label><input id="rf" type="text" placeholder="Book chapter:verse" autocomplete="off" autocapitalize="words" spellcheck="false" style="max-width:300px"><label class="lbl" for="ta" style="margin-top:14px">The verse, from memory</label><textarea id="ta" rows="5" autocapitalize="sentences" spellcheck="false" placeholder="Start typing…"></textarea><div class="row" id="tr"><button class="pri" id="chk">Check my verse</button></div><p class="hint">The reference counts for a fifth of the score. Every word counts; punctuation and capital letters don't.</p><div id="out"></div>`;
   $("#chk").onclick=()=>{
     const exp=words(id),en=exp.map(norm),got=$("#ta").value.replace(/[—–]/g," ").split(/\s+/).map(norm).filter(Boolean);
     if(!got.length){$("#ta").focus();return}
+    const rv=$("#rf").value,rc=rv.trim()?refCheck(rv,id):{s:0,html:`<p class="stat">No reference written. It's <b>${esc(VERSES[id][0])}</b>.</p>`};
     const a=en.length,b=got.length,L=Array.from({length:a+1},()=>new Array(b+1).fill(0));
     for(let i=a-1;i>=0;i--)for(let j=b-1;j>=0;j--)L[i][j]=en[i]===got[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
     const hit=new Set();let i=0,j=0;while(i<a&&j<b){if(en[i]===got[j]){hit.add(i);i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
-    const extra=Math.max(0,(b-hit.size)-(a-hit.size)),score=clamp((hit.size-.5*extra)/a);
-    const diff=`<p class="text diff">${exp.map((w,k)=>`<span class="${hit.has(k)?"got":"miss"}">${esc(w)}</span>`).join(" ")}</p><p class="stat">${hit.size} of ${a} words right${extra?`, ${extra} extra`:""}. Underlined words were missed or misspelled.</p>`;
+    const extra=Math.max(0,(b-hit.size)-(a-hit.size)),score=clamp(.8*clamp((hit.size-.5*extra)/a)+.2*rc.s);if(rc.s===1)markRef(id);
+    const diff=`<p class="text diff">${exp.map((w,k)=>`<span class="${hit.has(k)?"got":"miss"}">${esc(w)}</span>`).join(" ")}</p><p class="stat">${hit.size} of ${a} words right${extra?`, ${extra} extra`:""}. Underlined words were missed or misspelled.</p>${rc.html}`;
     finish(score,diff);
   };
-  setTimeout(()=>{const t=$("#ta");if(t)t.focus({preventScroll:true})},50);
+  setTimeout(()=>{const t=$("#rf");if(t)t.focus({preventScroll:true})},50);
+}
+function nameRef(el,id){
+  el.innerHTML=`<p class="text">${esc(VERSES[id][1])}</p><label class="lbl" for="rn" style="margin-top:18px">Where is this verse found?</label><div class="acts"><input id="rn" type="text" placeholder="Book chapter:verse" autocomplete="off" autocapitalize="words" spellcheck="false" style="max-width:300px;flex:1 1 200px"><button class="pri" id="rgo">Check</button></div><p class="hint">Abbreviations are fine, like Gen 1:1 or 1 Thess 5:17.</p>`;
+  const go=()=>{const v=$("#rn").value;if(!v.trim()){$("#rn").focus();return}const r=refCheck(v,id);if(r.s===1)markRef(id);finish(r.s,r.html)};
+  $("#rgo").onclick=go;$("#rn").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();go()}};
+  setTimeout(()=>{const t=$("#rn");if(t)t.focus({preventScroll:true})},50);
 }
 function refQuiz(el,id){
   const past=shuffle(pastIds()),others=shuffle(VERSES.map((_,i)=>i).filter(i=>i!==id&&!past.includes(i)));
