@@ -178,11 +178,46 @@ textarea{font:20px/1.5 "EB Garamond",serif;resize:vertical}
 .vrow summary{cursor:pointer;color:var(--btn);font-size:14px;font-weight:600;min-height:32px;display:flex;align-items:center}
 .vrow details .facts,.vrow details .ab{grid-template-columns:minmax(0,1fr);gap:8px;margin:8px 0}
 .vrow details p{white-space:normal}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--btn)}
+.ggrid{max-width:980px;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.gcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px}
+.gcard p{margin:0 0 6px}
+.card.game{padding:clamp(14px,3vw,36px)}
+.wfv .text{font-size:clamp(19px,2.4vw,24px);line-height:1.8;margin:0 0 4px}
+.wb{display:inline-block;border-bottom:2px solid var(--gilt);height:1.15em;vertical-align:baseline;text-align:center}
+.wb.ok{border-color:transparent;color:var(--ok);height:auto}
+.wf{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;max-width:520px;margin:6px auto 0;touch-action:none;user-select:none;-webkit-user-select:none}
+.wc{aspect-ratio:1;display:grid;place-items:center;font:600 clamp(14px,3.8vw,21px)/1 Figtree,sans-serif;border-radius:6px;background:var(--panel);cursor:pointer}
+.wc.fd{background:var(--giltsoft);color:var(--ink)}
+.wc.hintc{box-shadow:inset 0 0 0 3px var(--gilt)}
+.wc.nope{background:var(--badbg)}
+.wc.sel{background:var(--btn);color:var(--btnink)}
+.wlist{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:16px}
+.wlist .done{text-decoration:line-through;color:var(--mute)}
+.cnow{position:sticky;top:0;z-index:2;background:var(--paper);padding:8px 0 12px;min-height:3.4em;font-size:16px}
+.len{color:var(--mute);white-space:nowrap}
+.cw{display:grid;margin:0 auto;padding:1px 0 0 1px}
+.cc{position:relative;aspect-ratio:1;border:1.5px solid var(--ink);margin:-1.5px 0 0 -1.5px;background:var(--paper)}
+.cc input{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;text-align:center;font:600 16px Figtree,sans-serif;text-transform:uppercase;color:var(--ink);padding:8% 0 0;caret-color:transparent;border-radius:0}
+.cc input:focus-visible{outline:none}
+.cc .num{position:absolute;top:1px;left:2px;font-size:10px;line-height:1;color:var(--mute);pointer-events:none}
+.cc.hw{background:var(--giltsoft)}
+.cc.ha{background:color-mix(in srgb,var(--gilt) 50%,var(--paper))}
+.cc.bad input{color:var(--bad)}
+.cc.rev input{color:var(--gilt)}
+.cc.good{background:var(--okbg)}
+.clues{max-width:980px;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.cl{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.cl button{width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:8px 10px;min-height:44px;font-size:16px;line-height:1.45}
+.cl button.on{background:var(--giltsoft)}
+.cl b{margin-right:6px}
+.gwin{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
 .foot{padding-top:0;color:var(--mute);font-size:13px;text-align:center}
 .foot p{max-width:980px;margin:0 auto;border-top:1px solid var(--line);padding-top:18px}
-@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}.ab{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.ggrid,.clues{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:minmax(0,1fr)}.ab{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.facts{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.meta,.ref{margin-right:66px}.ribbon{width:48px}.ribbon b{font-size:22px}.brow{grid-template-columns:minmax(0,8em) minmax(0,1fr) 3em}.vrow{grid-template-columns:2.4em minmax(0,1fr)}.vrow>div:last-child{grid-column:2}.year{gap:3px}.nav{padding:8px 12px}}
+@media(max-width:600px){nav{width:100%;gap:2px;justify-content:space-between}.nav{padding:8px 10px;font-size:15px}.meta,.ref{margin-right:66px}.ribbon{width:48px}.ribbon b{font-size:22px}.brow{grid-template-columns:minmax(0,8em) minmax(0,1fr) 3em}.vrow{grid-template-columns:2.4em minmax(0,1fr)}.vrow>div:last-child{grid-column:2}.year{gap:3px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -194,6 +229,7 @@ textarea{font:20px/1.5 "EB Garamond",serif;resize:vertical}
       <button class="nav" data-go="today">This week</button>
       <button class="nav" data-go="progress">Progress</button>
       <button class="nav" data-go="verses">Verses</button>
+      <button class="nav" data-go="games">Games</button>
     </nav>
   </div>
   <div id="stage" class="stage"><div class="card"><p class="text">Opening this week's verse…</p></div></div>
@@ -435,7 +471,7 @@ function vToday(){
   const days=[0,1,2,3,4,5,6].map(i=>{const d=addDays(ws,i);return `<div>${DAYNAMES[parse(d).getDay()].charAt(0)}<div class="dot${S.days[d]?" on":""}${d===today()?" now":""}" title="${fmt(d)}"></div></div>`}).join("");
   const practiced=[0,1,2,3,4,5,6].filter(i=>S.days[addDays(ws,i)]).length;
   $("#below").innerHTML=`<div class="cols"><div>
-    <h3>${allDone?"Today's drills are done. Well done.":"Today's drills"}</h3>
+    <h3>${allDone?"Today's drills are done. Well done.":"Today's drills"}</h3>${allDone?`<div class="row" style="margin:0 0 14px"><button class="pri" data-go="games">Play a word game</button></div>`:""}
     <div class="plan">${plan.map(x=>{const dn=doneToday(x.id,x.m);return `<button class="item${dn?" done":""}" data-drill="${x.m}" data-id="${x.id}"><span class="ck">${dn?"✓":""}</span><span><b>${esc(label(x.m))}</b><small>${x.id!==id?"Review "+esc(VERSES[x.id][0]):esc(MODES[x.m].desc)}</small></span><span class="go">${dn?"Again":"Start"}</span></button>`}).join("")}</div>
     <h3 class="sp">Every method</h3>
     <div class="grid">${ORDER.map(mo=>{const b=best(id)[mo];return `<button class="mode" data-drill="${mo}" data-id="${id}"><b>${esc(label(mo))}</b><small><span>${esc(MODES[mo].desc)}</span></small><small><span>${b!=null?"Best "+Math.round(b*100)+"%":"Not tried yet"}</span></small></button>`}).join("")}</div>
@@ -647,14 +683,184 @@ function finish(score,extra=""){
   $("#dz").innerHTML=`<div class="result"><div class="score">${pct}<small>%</small></div><p class="msg">${msg}</p>${extra}${meterHTML(after,`Mastery of ${esc(VERSES[id][0])}${after>before?` · up from ${before}%`:""}`)}<div class="row">${nx?`<button class="pri" data-drill="${nx.m}" data-id="${nx.id}">Next: ${esc(label(nx.m))}</button>`:""}<button class="ghost" data-drill="${mode}" data-id="${id}">Try again</button><button class="${nx?"ghost":"pri"}" data-go="today">Back to this week</button></div></div>`;
 }
 
+/* ---------- games ---------- */
+const STOP=new Set("that this with from your have will them they what when into were been those whom which there their also must does than every each being shall unto upon here".split(" "));
+const AUTH=[["Paul","PAUL"],["Korah","KORAH"],["David","DAVID"],["Solomon","SOLOMON"],["Peter","PETER"],["Luke","LUKE"],["Matthew","MATTHEW"],["Jeremiah","JEREMIAH"],["Isaiah","ISAIAH"],["Micah","MICAH"],["James","JAMES"],["John","JOHN"],["Joshua","JOSHUA"]];
+let gameTimer=0;
+const mmss=s=>Math.floor(s/60)+":"+pad(s%60);
+const poolIds=()=>S.allv?VERSES.map((_,i)=>i):[curId(),...pastIds()];
+const plainWords=id=>words(id).map(w=>split(w).core).filter(c=>/^[A-Za-z]+$/.test(c)&&c.length>=4&&!STOP.has(c.toLowerCase()));
+const opening=id=>{const w=VERSES[id][1].replace(/^[“‘"']+/,"").split(/\s+/);return w.slice(0,7).join(" ").replace(/[,;:.]$/,"")+"…"};
+const gs=k=>{S.g=S.g||{};return S.g[k]||(S.g[k]={n:0,best:0})};
+function gameWon(k,secs,hints){const g=gs(k);g.n++;if(!hints&&(!g.best||secs<g.best))g.best=secs;save()}
+function startTimer(){const t0=Date.now();clearInterval(gameTimer);gameTimer=setInterval(()=>{const e=$("#gt");if(e)e.textContent=mmss(Math.round((Date.now()-t0)/1000));else clearInterval(gameTimer)},1000);return()=>Math.round((Date.now()-t0)/1000)}
+const GAMES={wf:{name:"Word find",desc:"A 12 by 12 grid with words hidden in every direction, even backwards. There is no word list: the verse is shown with gaps, and you work out which words to hunt for."},cw:{name:"Crossword",desc:"Clues are lines from your verses with a word missing, plus which book a verse is from and who wrote it."}};
+
+function vGames(){
+  const pool=poolIds(),allDone=todayPlan().every(x=>doneToday(x.id,x.m));
+  $("#stage").innerHTML=`<article class="card">
+    <h2 class="ref" style="margin-right:0">Word games</h2>
+    <p class="text" style="font-size:20px">${allDone?"Today's drills are done, so play as long as you like.":"Finish today's drills first if you can. The games are always here."} Every puzzle is newly made from your verses.</p>
+    <p class="note">Using ${S.allv?"all "+N+" verses":pool.length===1?"this week's verse and its background":pool.length+" verses: this week's and every earlier one"}. Puzzles grow as you reach more verses.</p>
+    <label class="chk"><input type="checkbox" id="allv"${S.allv?" checked":""}> Include all ${N} verses, even ones I haven't reached yet</label>
+  </article>`;
+  $("#allv").onchange=e=>{S.allv=e.target.checked;save();vGames()};
+  $("#below").innerHTML=`<div class="ggrid">${Object.entries(GAMES).map(([k,g])=>{const st=gs(k);return `<div class="gcard"><h3>${g.name}</h3><p>${g.desc}</p><p class="note">${st.n?`Solved ${st.n} · best ${st.best?mmss(st.best):"not set yet"} without hints`:"Not played yet"}</p><div class="row"><button class="pri" data-game="${k}">New ${g.name.toLowerCase()}</button></div></div>`}).join("")}</div>`;
+}
+function gameShell(k,title){
+  $("#stage").innerHTML=`<article class="card game"><div class="dhead"><button class="ghost" data-go="games">‹ Games</button><h2>${title}</h2><span class="r" id="gt">0:00</span></div><div id="gz"></div></article>`;
+  return $("#gz");
+}
+function gameDone(el,k,secs,hints){
+  gameWon(k,secs,hints);
+  const box=document.createElement("div");box.className="result gwin";
+  box.innerHTML=`<p class="msg">Solved in ${mmss(secs)}${hints?` with ${hints} hint${hints>1?"s":""}`:""}.</p><p class="note">${!hints&&gs(k).best===secs?"That's your best time.":`Best time without hints: ${gs(k).best?mmss(gs(k).best):"not set yet"}.`}</p><div class="row"><button class="pri" data-game="${k}">New puzzle</button><button class="ghost" data-go="games">All games</button></div>`;
+  el.appendChild(box);box.scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+
+function vWordFind(){
+  const el=gameShell("wf","Word find"),secs=startTimer(),cur=curId(),pool=poolIds();
+  const ids=[cur];const oth=shuffle(pool.filter(i=>i!==cur));if(oth.length)ids.push(oth[0]);
+  const cand=[];ids.forEach(id=>plainWords(id).forEach(w=>{const u=w.toUpperCase();if(u.length<=10&&!cand.includes(u))cand.push(u)}));
+  const Z=12,G=Array.from({length:Z},()=>Array(Z).fill("")),D=[[0,1],[1,0],[1,1],[-1,1],[0,-1],[-1,0],[-1,-1],[1,-1]],placed=[];
+  for(const w of shuffle(cand).slice(0,11).sort((a,b)=>b.length-a.length)){
+    for(let t=0;t<400;t++){
+      const [dr,dc]=D[Math.floor(Math.random()*8)],r=Math.floor(Math.random()*Z),c=Math.floor(Math.random()*Z),er=r+dr*(w.length-1),ec=c+dc*(w.length-1);
+      if(er<0||er>=Z||ec<0||ec>=Z)continue;
+      let fit=true;for(let k=0;k<w.length;k++){const x=G[r+dr*k][c+dc*k];if(x&&x!==w[k]){fit=false;break}}
+      if(!fit)continue;
+      const cells=[];for(let k=0;k<w.length;k++){G[r+dr*k][c+dc*k]=w[k];cells.push((r+dr*k)*Z+c+dc*k)}
+      placed.push({w,cells,found:false});break;
+    }
+  }
+  const pick=placed.map(p=>p.w).join("");
+  for(let r=0;r<Z;r++)for(let c=0;c<Z;c++)if(!G[r][c])G[r][c]=pick[Math.floor(Math.random()*pick.length)];
+  const set=new Set(placed.map(p=>p.w));let hints=0,listShown=false;
+  el.innerHTML=`<div class="wfv">${ids.map(id=>`<p class="text">${words(id).map(w=>{const p=split(w),u=p.core.toUpperCase();return set.has(u)?`${esc(p.pre)}<span class="wb" data-w="${u}" data-o="${esc(p.core)}" style="min-width:${p.core.length*.6+.5}em"></span>${esc(p.post)}`:esc(w)}).join(" ")}</p><p class="note" style="margin:-4px 0 14px">${esc(VERSES[id][0])}</p>`).join("")}</div>
+    <p class="stat" id="wfs">0 of ${placed.length} found</p>
+    <div class="wf" id="wf">${G.flat().map((ch,i)=>`<div class="wc" data-i="${i}">${ch}</div>`).join("")}</div>
+    <p class="hint">Drag across a word, or tap its first letter and then its last.</p>
+    <div class="row"><button class="ghost" id="wh">Hint</button><button class="ghost" id="wl">Show word list</button></div><div id="wlist"></div>`;
+  const grid=$("#wf"),cells=[...grid.children];
+  const line=(a,b)=>{const ar=Math.floor(a/Z),ac=a%Z,br=Math.floor(b/Z),bc=b%Z,dr=Math.sign(br-ar),dc=Math.sign(bc-ac),len=Math.max(Math.abs(br-ar),Math.abs(bc-ac));if(!(ar===br||ac===bc||Math.abs(br-ar)===Math.abs(bc-ac)))return null;const o=[];for(let k=0;k<=len;k++)o.push((ar+dr*k)*Z+ac+dc*k);return o};
+  const paint=l=>{cells.forEach(x=>x.classList.remove("sel"));(l||[]).forEach(i=>cells[i].classList.add("sel"))};
+  let start=null,end=null,drag=false,pend=null;
+  const tryLine=(a,b)=>{
+    const l=line(a,b);paint([]);if(!l)return;
+    const s=l.map(i=>cells[i].textContent).join(""),r=[...s].reverse().join("");
+    const p=placed.find(x=>!x.found&&(x.w===s||x.w===r));
+    if(!p){l.forEach(i=>cells[i].classList.add("nope"));setTimeout(()=>l.forEach(i=>cells[i].classList.remove("nope")),350);return}
+    p.found=true;l.forEach(i=>cells[i].classList.add("fd"));
+    el.querySelectorAll(`.wb[data-w="${p.w}"]`).forEach(b=>{b.textContent=b.dataset.o;b.classList.add("ok")});
+    const n=placed.filter(x=>x.found).length;$("#wfs").textContent=`${n} of ${placed.length} found`;
+    if(listShown)drawList();
+    if(n===placed.length){clearInterval(gameTimer);el.querySelector(".row").remove();gameDone(el,"wf",secs(),hints)}
+  };
+  const cellAt=e=>{const t=document.elementFromPoint(e.clientX,e.clientY);const c=t&&t.closest&&t.closest(".wc");return c&&grid.contains(c)?+c.dataset.i:null};
+  grid.onpointerdown=e=>{const i=cellAt(e);if(i==null)return;e.preventDefault();start=end=i;drag=true;try{grid.setPointerCapture(e.pointerId)}catch(_){}paint(pend!=null?[pend,i]:[i])};
+  grid.onpointermove=e=>{if(!drag)return;const i=cellAt(e);if(i==null||i===end)return;end=i;paint(line(start,end)||[start])};
+  grid.onpointerup=()=>{if(!drag)return;drag=false;
+    if(end!==start){pend=null;tryLine(start,end);return}
+    if(pend==null){pend=start;paint([start])}else if(pend===start){pend=null;paint([])}else{const a=pend;pend=null;tryLine(a,start)}};
+  grid.onpointercancel=()=>{drag=false;paint(pend!=null?[pend]:[])};
+  $("#wh").onclick=()=>{const p=placed.find(x=>!x.found);if(!p)return;hints++;const c=cells[p.cells[0]];c.classList.add("hintc");setTimeout(()=>c.classList.remove("hintc"),2500)};
+  const drawList=()=>{$("#wlist").innerHTML=`<p class="wlist">${placed.map(p=>`<span class="${p.found?"done":""}">${p.w.toLowerCase()}</span>`).join("")}</p>`};
+  $("#wl").onclick=e=>{if(!listShown){hints++;listShown=true}e.target.remove();drawList()};
+}
+
+function crossCands(){
+  const pool=poolIds(),cur=curId(),out=[],seen=new Set(),blanks=[],extra=[];
+  const add=(a,clue)=>{a=a.toUpperCase().replace(/[^A-Z]/g,"");if(a.length<3||a.length>11||seen.has(a))return;seen.add(a);out.push({a,clue})};
+  pool.forEach(id=>{const ws=words(id);ws.forEach((w,i)=>{const p=split(w);if(!/^[A-Za-z]+$/.test(p.core)||p.core.length<4||STOP.has(p.core.toLowerCase()))return;
+    const lo=Math.max(0,i-5),hi=Math.min(ws.length,i+6);
+    const txt=(lo>0?"…":"")+ws.slice(lo,hi).map((x,k)=>k+lo===i?p.pre+"___"+p.post:x).join(" ")+(hi<ws.length?"…":"");
+    blanks.push({id,a:p.core,clue:`${txt} (${VERSES[id][0]})`})})});
+  shuffle(pool).slice(0,4).forEach(id=>{
+    const bk=VERSES[id][0].replace(/\s+\d+:.*$/,""),st=opening(id);
+    extra.push({a:bk==="Psalm"?"Psalms":bk.replace(/^\d\s*/,""),clue:`Book${/^\d/.test(bk)?" (leave off the number)":""} where you’ll find “${st}”`});
+    const au=ABOUT[VERSES[id][0]];
+    if(au&&!/^(Unknown|Anonymous)/.test(au[0])){const m=AUTH.find(x=>au[0].includes(x[0]));if(m)extra.push({a:m[1],clue:`${/traditionally/i.test(au[0])?"Traditionally said to have written":"Wrote"} “${st}”`})}
+  });
+  const cb=shuffle(blanks.filter(b=>b.id===cur)),ob=shuffle(blanks.filter(b=>b.id!==cur));
+  [...cb.slice(0,6),...shuffle([...ob.slice(0,9),...extra]),...cb.slice(6)].forEach(x=>add(x.a,x.clue));
+  return out;
+}
+function buildCross(cands){
+  const MAX=12;let best=null;
+  for(let t=0;t<80;t++){
+    const list=shuffle(cands).sort((x,y)=>y.a.length-x.a.length+(Math.random()-.5)*5);
+    const cells=new Map(),placed=[];let r0=0,r1=0,c0=0,c1=0,inter=0;
+    const get=(r,c)=>cells.get(r+","+c);
+    const fits=(a,r,c,d)=>{const dr=d,dc=1-d;if(get(r-dr,c-dc)||get(r+dr*a.length,c+dc*a.length))return -1;let n=0;
+      for(let k=0;k<a.length;k++){const rr=r+dr*k,cc=c+dc*k,x=get(rr,cc);if(x){if(x!==a[k])return -1;n++}else if(get(rr+dc,cc+dr)||get(rr-dc,cc-dr))return -1}
+      const er=r+dr*(a.length-1),ec=c+dc*(a.length-1);if(Math.max(r1,er)-Math.min(r0,r)+1>MAX||Math.max(c1,ec)-Math.min(c0,c)+1>MAX)return -1;return n};
+    const place=(it,r,c,d)=>{for(let k=0;k<it.a.length;k++)cells.set((r+d*k)+","+(c+(1-d)*k),it.a[k]);placed.push({...it,r,c,d});r0=Math.min(r0,r);c0=Math.min(c0,c);r1=Math.max(r1,r+d*(it.a.length-1));c1=Math.max(c1,c+(1-d)*(it.a.length-1))};
+    for(const it of list){
+      if(placed.length>=12)break;
+      if(!placed.length){place(it,0,0,0);c1=it.a.length-1;continue}
+      const opts=[];
+      for(const p of placed)for(let i=0;i<p.a.length;i++)for(let j=0;j<it.a.length;j++){if(p.a[i]!==it.a[j])continue;const d=1-p.d,r=p.r+p.d*i-d*j,c=p.c+(1-p.d)*i-(1-d)*j,f=fits(it.a,r,c,d);if(f>0)opts.push({r,c,d,f})}
+      if(!opts.length)continue;
+      const top=opts.filter(o=>o.f===Math.max(...opts.map(o=>o.f))),o=top[Math.floor(Math.random()*top.length)];inter+=o.f;place(it,o.r,o.c,o.d);
+    }
+    const sc=placed.length*100+inter*10-(r1-r0+1)*(c1-c0+1)/10;
+    if(!best||sc>best.sc)best={sc,placed,r0,c0,rows:r1-r0+1,cols:c1-c0+1};
+  }
+  best.placed.forEach(p=>{p.r-=best.r0;p.c-=best.c0});
+  return best;
+}
+function vCrossword(){
+  const el=gameShell("cw","Crossword"),secs=startTimer();
+  const X=buildCross(crossCands()),{rows,cols,placed}=X,sol={};
+  placed.forEach(p=>{for(let k=0;k<p.a.length;k++)sol[(p.r+p.d*k)+","+(p.c+(1-p.d)*k)]=p.a[k]});
+  let n=0;const num={};
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){if(!sol[r+","+c])continue;const ac=!sol[r+","+(c-1)]&&sol[r+","+(c+1)],dn=!sol[(r-1)+","+c]&&sol[(r+1)+","+c];if(ac||dn)num[r+","+c]=++n}
+  placed.forEach(p=>p.n=num[p.r+","+p.c]);
+  const byDir=d=>placed.filter(p=>p.d===d).sort((a,b)=>a.n-b.n);
+  let hints=0,dir=0,cur=null,done=false;
+  const cellsHTML=[];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const k=r+","+c;cellsHTML.push(sol[k]?`<div class="cc" data-k="${k}">${num[k]?`<span class="num">${num[k]}</span>`:""}<input data-r="${r}" data-c="${c}" maxlength="2" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="Row ${r+1}, column ${c+1}"></div>`:`<div class="cb"></div>`)}
+  el.innerHTML=`<div class="cnow" id="cn">Tap a square to start.</div><div class="cw" style="grid-template-columns:repeat(${cols},minmax(0,1fr));max-width:${cols*40}px">${cellsHTML.join("")}</div>
+    <div class="row" id="cr"><button class="ghost" id="cchk">Check</button><button class="ghost" id="crev">Reveal letter</button></div><p class="hint">Tap a square twice to switch between across and down.</p>`;
+  $("#below").innerHTML=`<div class="clues">${[0,1].map(d=>`<div><h3>${d?"Down":"Across"}</h3><ol class="cl">${byDir(d).map(p=>`<li><button data-cl="${placed.indexOf(p)}"><b>${p.n}</b> ${esc(p.clue)} <span class="len">(${p.a.length})</span></button></li>`).join("")}</ol></div>`).join("")}</div>`;
+  const inp={};el.querySelectorAll(".cc input").forEach(i=>inp[i.dataset.r+","+i.dataset.c]=i);
+  const wordAt=(r,c,d)=>placed.find(p=>p.d===d&&(d?p.c===c&&r>=p.r&&r<p.r+p.a.length:p.r===r&&c>=p.c&&c<p.c+p.a.length));
+  const hl=()=>{
+    el.querySelectorAll(".cc").forEach(x=>x.classList.remove("hw","ha"));document.querySelectorAll(".cl button").forEach(b=>b.classList.remove("on"));
+    if(!cur)return;const w=wordAt(cur[0],cur[1],dir);if(!w)return;
+    for(let k=0;k<w.a.length;k++)inp[(w.r+w.d*k)+","+(w.c+(1-w.d)*k)].parentNode.classList.add("hw");
+    inp[cur[0]+","+cur[1]].parentNode.classList.add("ha");
+    $("#cn").innerHTML=`<b>${w.n} ${dir?"down":"across"}</b> ${esc(w.clue)} <span class="len">(${w.a.length})</span>`;
+    const b=document.querySelector(`[data-cl="${placed.indexOf(w)}"]`);if(b)b.classList.add("on");
+  };
+  const go=(r,c)=>{const i=inp[r+","+c];if(i){i.focus();return true}return false};
+  const win=()=>{if(done)return;const all=Object.keys(sol).every(k=>inp[k].value.toUpperCase()===sol[k]);if(all){done=true;clearInterval(gameTimer);Object.values(inp).forEach(i=>{i.readOnly=true;i.parentNode.classList.add("good")});$("#cr").remove();gameDone(el,"cw",secs(),hints)}};
+  Object.values(inp).forEach(i=>{
+    const r=+i.dataset.r,c=+i.dataset.c;let was=false;
+    i.onpointerdown=()=>{was=document.activeElement===i};
+    i.onclick=()=>{if(was&&wordAt(r,c,1-dir)){dir=1-dir;hl()}};
+    i.onfocus=()=>{cur=[r,c];if(!wordAt(r,c,dir))dir=1-dir;hl()};
+    i.oninput=()=>{const v=i.value.replace(/[^a-z]/gi,"").toUpperCase();i.value=v.slice(-1);i.parentNode.classList.remove("bad");if(v){go(r+dir,c+(1-dir))}win()};
+    i.onkeydown=e=>{
+      if(e.key==="Backspace"&&!i.value){e.preventDefault();const pr=r-dir,pc=c-(1-dir);if(go(pr,pc))inp[pr+","+pc].value=""}
+      const mv={ArrowRight:[0,1,0],ArrowLeft:[0,-1,0],ArrowDown:[1,0,1],ArrowUp:[-1,0,1]}[e.key];
+      if(mv){e.preventDefault();if(dir!==mv[2]&&wordAt(r,c,mv[2])){dir=mv[2];hl()}else go(r+mv[0],c+mv[1])}
+    };
+  });
+  $("#below").onclick=e=>{const b=e.target.closest("[data-cl]");if(!b)return;const p=placed[+b.dataset.cl];dir=p.d;let k=0;while(k<p.a.length-1&&inp[(p.r+p.d*k)+","+(p.c+(1-p.d)*k)].value)k++;const i=inp[(p.r+p.d*k)+","+(p.c+(1-p.d)*k)];i.focus();i.scrollIntoView({block:"center",behavior:"smooth"})};
+  $("#cchk").onclick=()=>{let wrong=0,empty=0;Object.keys(sol).forEach(k=>{const v=inp[k].value.toUpperCase();if(!v)empty++;else if(v!==sol[k]){wrong++;inp[k].parentNode.classList.add("bad")}});$("#cn").textContent=wrong?`${wrong} square${wrong>1?"s are":" is"} wrong, marked in red.`:empty?`Everything so far is right. ${empty} square${empty>1?"s":""} to go.`:"";win()};
+  $("#crev").onclick=()=>{if(!cur){$("#cn").textContent="Tap a square first, then Reveal letter.";return}const k=cur[0]+","+cur[1];if(inp[k].value.toUpperCase()===sol[k])return;hints++;inp[k].value=sol[k];inp[k].parentNode.classList.remove("bad");inp[k].parentNode.classList.add("rev");inp[k].focus();win()};
+}
+
 function render(){
-  document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("on",b.dataset.go===view.name||(view.name==="drill"&&b.dataset.go==="today")));
-  if(view.name==="drill")vDrill();else if(view.name==="progress")vProgress();else if(view.name==="verses")vVerses();else vToday();
+  clearInterval(gameTimer);$("#below").onclick=null;
+  document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("on",b.dataset.go===view.name||(view.name==="drill"&&b.dataset.go==="today")||(view.name==="game"&&b.dataset.go==="games")));
+  if(view.name==="drill")vDrill();else if(view.name==="progress")vProgress();else if(view.name==="verses")vVerses();else if(view.name==="games")vGames();else if(view.name==="game")(view.kind==="cw"?vCrossword:vWordFind)();else vToday();
 }
 document.addEventListener("click",e=>{
   const g=e.target.closest("[data-go]"),d=e.target.closest("[data-drill]"),s=e.target.closest("[data-speak]"),p=e.target.closest("[data-pick]");
   if(s){speak(+s.dataset.speak);return}
   if(p){const w=wk()%N,j=S.plan.indexOf(+p.dataset.pick);[S.plan[w],S.plan[j]]=[S.plan[j],S.plan[w]];save();view={name:"today"};render();window.scrollTo(0,0);return}
+  const gm=e.target.closest("[data-game]");if(gm){view={name:"game",kind:gm.dataset.game};render();$("#stage").scrollIntoView({block:"start"});return}
   if(d){view={name:"drill",mode:d.dataset.drill,id:+d.dataset.id};render();$("#stage").scrollIntoView({block:"start"});return}
   if(g){view={name:g.dataset.go};confirmErase=false;render();window.scrollTo(0,0)}
 });

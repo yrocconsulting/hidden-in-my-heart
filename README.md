@@ -1,6 +1,6 @@
 # Hidden in My Heart
 
-A scripture memory app that runs offline on your phone. It gives you one verse a week from a list of 50 (NIV 1984) and drills it with nine methods: read and listen, fill in the blanks, build the verse, letter cues, disappearing words, first-letter typing, type it out (reference and verse), name the reference, and a reference quiz. Daily recall checks bring back earlier verses.
+A scripture memory app that runs offline on your phone. It gives you one verse a week from a list of 50 (NIV 1984) and drills it with nine methods: read and listen, fill in the blanks, build the verse, letter cues, disappearing words, first-letter typing, type it out (reference and verse), name the reference, and a reference quiz. Daily recall checks bring back earlier verses. A word find and a crossword, generated fresh from the verses reached so far, are always available.
 
 ## Install on a phone
 Open the GitHub Pages address once while online, then:
