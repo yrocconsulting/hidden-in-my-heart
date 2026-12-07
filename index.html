@@ -167,6 +167,7 @@ textarea{font:20px/1.5 "EB Garamond",serif;resize:vertical}
 .brow{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3em;gap:12px;align-items:center;font-size:14px}
 .brow span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .set{display:grid;gap:16px;max-width:520px}
+.blink{display:inline-flex;align-items:center;text-decoration:none}
 .danger{color:var(--bad);border-color:var(--bad)}
 .about{max-width:980px;margin:clamp(32px,5vw,56px) auto 0;padding-top:28px;border-top:1px solid var(--line)}
 .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 24px;margin:6px 0 20px}
@@ -236,6 +237,7 @@ textarea{font:20px/1.5 "EB Garamond",serif;resize:vertical}
 </header>
 <main id="below" class="band"></main>
 <footer class="band foot"><p>Scripture taken from the HOLY BIBLE, NEW INTERNATIONAL VERSION®. Copyright © 1973, 1978, 1984 by International Bible Society. Used by permission of Zondervan. All rights reserved. <span id="sync">Progress is saved on this phone. Works offline.</span></p></footer>
+<script>window.HMH_PWA=1</script>
 <script>
 {
 const VERSES=[
@@ -361,6 +363,7 @@ const ORDER=Object.keys(MODES);
 const DAYPLAN=[["read","blanks1"],["blanks2","build","name"],["cues","fade"],["blanks3","first","name"],["first","ref"],["type","fade","name"],["type","flash"]];
 const HIDEREF=new Set(["blanks3","first","type","name"]);
 const LS="hidden-heart.niv84";
+const PWA=!!window.HMH_PWA;
 const DAYNAMES=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 
 const pad=n=>String(n).padStart(2,"0");
@@ -441,8 +444,31 @@ const roundsToday=()=>Object.entries(S.rd||{}).filter(([k,v])=>k.startsWith(toda
 const nextDrill=()=>{const d=todayPlan().find(x=>!doneToday(x.id,x.m));if(d)return d;const r=roundPlan().find(x=>!doneRound(x.id,x.m));return r?{...r,round:true}:null};
 function streak(){let d=today();if(!S.days[d])d=addDays(d,-1);let n=0;while(S.days[d]){n++;d=addDays(d,-1)}return n}
 
+function swState(){if(!PWA||!window.caches)return;const r=S.rem||{};caches.open("hmh-state").then(c=>c.put("state",new Response(JSON.stringify({t:r.t||"08:00",on:!!r.on,last:Object.keys(S.days).sort().pop()||""})))).catch(()=>{})}
+function remStart(t){const [h,m]=t.split(":").map(Number),d=new Date();d.setSeconds(0,0);d.setHours(h,m);if(d<new Date())d.setDate(d.getDate()+1);return d}
+const icsStamp=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"T"+pad(d.getHours())+pad(d.getMinutes())+"00";
+function calLinks(t){
+  const st=remStart(t),en=new Date(st.getTime()+15*60000),url=location.href.split("#")[0],tz=Intl.DateTimeFormat().resolvedOptions().timeZone||"";
+  const g="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent("Scripture memory practice")+"&dates="+icsStamp(st)+"/"+icsStamp(en)+(tz?"&ctz="+encodeURIComponent(tz):"")+"&recur="+encodeURIComponent("RRULE:FREQ=DAILY")+"&details="+encodeURIComponent("A few minutes with this week's verse. Open Hidden in My Heart: "+url);
+  const n=new Date(),ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Hidden in My Heart//EN","BEGIN:VEVENT","UID:daily-reminder@hidden-in-my-heart","DTSTAMP:"+n.getUTCFullYear()+pad(n.getUTCMonth()+1)+pad(n.getUTCDate())+"T"+pad(n.getUTCHours())+pad(n.getUTCMinutes())+"00Z","DTSTART:"+icsStamp(st),"DURATION:PT15M","RRULE:FREQ=DAILY","SUMMARY:Scripture memory practice","DESCRIPTION:A few minutes with this week's verse. Open Hidden in My Heart: "+url,"URL:"+url,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Time to practice your verse","TRIGGER:PT0M","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+  return{g,ics};
+}
+async function setNotes(on,msg){
+  S.rem=S.rem||{t:"08:00"};
+  const reg=await navigator.serviceWorker.ready.catch(()=>null);
+  if(!on){S.rem.on=false;save();try{await reg.periodicSync.unregister("hmh-reminder")}catch(e){}msg("App notifications are off.");return false}
+  if(!("Notification" in window)||!reg){msg("This browser can't show app notifications. Use a calendar reminder instead.");return false}
+  const perm=await Notification.requestPermission();
+  if(perm!=="granted"){msg("Notifications weren't allowed. You can allow them in your phone's settings for this app, or use a calendar reminder.");return false}
+  if(!("periodicSync" in reg)){msg("Notifications are allowed, but this browser can't check in the background, so reminders can't arrive while the app is closed. Use a calendar reminder instead.");return false}
+  try{await reg.periodicSync.register("hmh-reminder",{minInterval:12*3600000})}catch(e){msg("Android only lets installed apps check in the background. Open this from the home screen icon and try again, or use a calendar reminder.");return false}
+  S.rem.on=true;save();
+  reg.showNotification("Hidden in My Heart",{body:"Reminders are on. They'll look like this.",icon:"icon-192.png",tag:"hmh-test"}).catch(()=>{});
+  msg("On. If you haven't practiced by "+S.rem.t+", you'll get a nudge. Android decides when the app may check, so it can come later than that. The calendar reminder is the one to rely on.");
+  return true;
+}
 function setSync(t){$("#sync").textContent=t}
-function save(){S.u=Date.now();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}clearTimeout(timer);timer=setTimeout(push,700)}
+function save(){S.u=Date.now();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}swState();clearTimeout(timer);timer=setTimeout(push,700)}
 async function push(){if(!ref)return;if(writing){again=true;return}writing=true;try{await ref.set(JSON.parse(JSON.stringify(S)));setSync("Progress is saved to your Claude account.")}catch(e){setSync("Progress is saved on this device; account sync failed.")}writing=false;if(again){again=false;push()}}
 async function connect(){
   const C=window.claude;if(!C||!C.use)return;
@@ -543,6 +569,12 @@ function vVerses(){
     <h3>Settings</h3>
     <div class="set">
       <div><label class="lbl" for="ws">Weeks start on</label><select id="ws"><option value="0"${S.ws===0?" selected":""}>Sunday</option><option value="1"${S.ws===1?" selected":""}>Monday</option></select></div>
+      ${PWA?`<div><label class="lbl" for="rtime">Daily reminder time</label><input id="rtime" type="time" value="${esc((S.rem||{}).t||"08:00")}" style="max-width:170px">
+        <p class="note" style="margin:10px 0 8px">Reliable: add a repeating reminder to your calendar.</p>
+        <div class="acts"><a class="ghost blink" id="gcal" href="#" target="_blank" rel="noopener">Add to Google Calendar</a><button class="ghost" id="ics">Calendar file</button></div>
+        <p class="note" style="margin:4px 0 0">The calendar file works with Samsung Calendar, Outlook and Apple Calendar.</p>
+        <label class="chk" style="margin-top:8px"><input type="checkbox" id="remon"${(S.rem||{}).on?" checked":""}> Also send app notifications if I haven't practiced (Android, may arrive late)</label>
+        <p class="note" id="rmsg" style="margin:0"></p></div>`:`<div><p class="note" style="margin:0">Daily reminders are set up in the phone app, under Verses, then Settings.</p></div>`}
       <div><p class="note" style="margin:0 0 8px">Back to week 1, starting this week. Your scores are kept.</p><button class="ghost" id="restart">Start the year over</button></div>
       <div><p class="note" style="margin:0 0 8px">Move your progress to another device or to the phone app: copy a backup code here, then restore it there.</p><div class="acts"><button class="ghost" id="exp">Copy backup code</button><button class="ghost" id="imp">Restore from a code</button></div><div id="bk"></div></div>
       <div><p class="note" style="margin:0 0 8px">Remove every score, streak and change of order.</p>${confirmErase?`<button class="pri" id="erase2" style="background:var(--bad)">Yes, erase everything</button> <button class="ghost" id="erase0">Keep it</button>`:`<button class="ghost danger" id="erase">Erase all progress</button>`}</div>
@@ -553,6 +585,12 @@ function vVerses(){
     $("#bk").innerHTML=`<p class="note">${ok?"Copied. Paste it into the other app under Restore.":"Copy this code, then paste it into the other app under Restore."}</p><textarea id="bkc" rows="3" readonly style="font:13px/1.4 monospace"></textarea>`;$("#bkc").value=code;if(!ok)$("#bkc").select()};
   $("#imp").onclick=()=>{$("#bk").innerHTML=`<label class="lbl" for="bki" style="margin-top:12px">Paste a backup code</label><textarea id="bki" rows="3" style="font:13px/1.4 monospace"></textarea><div class="row"><button class="pri" id="bkgo">Restore progress</button></div><p class="note" id="bkm"></p>`;
     $("#bkgo").onclick=()=>{try{const t=$("#bki").value.trim().replace(/^HMH1:/,"");const o=migrate(JSON.parse(decodeURIComponent(escape(atob(t)))));if(!valid(o))throw 0;S=Object.assign(fresh(),o);save();view={name:"today"};render();window.scrollTo(0,0)}catch(e){$("#bkm").textContent="That code didn't work. Copy the whole code and try again."}}};
+  if(PWA){
+    const upd=()=>{$("#gcal").href=calLinks($("#rtime").value||"08:00").g};upd();
+    $("#rtime").onchange=e=>{S.rem=S.rem||{};S.rem.t=e.target.value||"08:00";save();upd()};
+    $("#ics").onclick=()=>{const b=new Blob([calLinks($("#rtime").value||"08:00").ics],{type:"text/calendar"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="verse-reminder.ics";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$("#rmsg").textContent="Downloaded. Open verse-reminder.ics from your notifications or Downloads and choose your calendar app."};
+    $("#remon").onchange=async e=>{const ok=await setNotes(e.target.checked,t=>{$("#rmsg").textContent=t});e.target.checked=ok};
+  }
   $("#ws").onchange=e=>{S.ws=+e.target.value;S.start=weekStartOf(S.start,S.ws);save();render()};
   $("#restart").onclick=()=>{S.start=weekStartOf(today(),S.ws);save();view={name:"today"};render()};
   const er=$("#erase");if(er)er.onclick=()=>{confirmErase=true;vVerses()};
