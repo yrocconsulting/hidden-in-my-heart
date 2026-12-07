@@ -420,7 +420,25 @@ const pastIds=()=>{const out=[],w=wk(),cur=curId();for(let i=Math.max(0,w-VERSES
 const reviewId=()=>{const p=pastIds();if(!p.length)return null;return p.slice().sort((a,b)=>((S.v[a]||{}).last||"").localeCompare((S.v[b]||{}).last||""))[0]};
 const doneToday=(id,m)=>((S.days[today()]||{}).m||[]).includes(id+":"+m);
 const todayPlan=()=>{const id=curId(),r=reviewId();const items=DAYPLAN[dayIdx()].map(m=>({m,id:m==="flash"&&r!=null?r:id}));if(r!=null&&!items.some(x=>x.m==="flash"))items.push({m:"flash",id:r});return items};
-const nextDrill=()=>todayPlan().find(x=>!doneToday(x.id,x.m));
+const roundKey=()=>{const d=new Date();return today()+"h"+d.getHours()};
+const hourLabel=h=>{const d=new Date();d.setHours(h,0,0,0);return d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})};
+const seeded=str=>{let h=2166136261;for(const ch of str)h=Math.imul(h^ch.charCodeAt(0),16777619);let x=(h>>>0)%2147483646+1;return()=>(x=x*16807%2147483647)/2147483647};
+const RMODES=["blanks1","blanks2","blanks3","build","cues","fade","first","type","name","ref"];
+function roundPlan(){
+  const key=roundKey();if(S.rp&&S.rp.k===key&&S.rp.c===curId())return S.rp.items;
+  const rnd=seeded(key),id=curId(),daily=new Set(todayPlan().filter(x=>x.id===id).map(x=>x.m));
+  let ms=RMODES.filter(m=>!daily.has(m));if(ms.length<2)ms=RMODES.slice();
+  const pick=ms.map(m=>({m,k:(best(id)[m]||0)+rnd()*.35})).sort((a,b)=>a.k-b.k).slice(0,2).map(x=>({m:x.m,id}));
+  const past=pastIds();
+  if(past.length){const pool=past.slice().sort((a,b)=>((S.v[a]||{}).last||"").localeCompare((S.v[b]||{}).last||"")||mastery(a)-mastery(b)).slice(0,3);
+    const rid=pool[Math.floor(rnd()*pool.length)],rm=["flash","name","first","type","blanks2"][Math.floor(rnd()*5)];pick.push({m:rm,id:rid})}
+  else{const extra=ms.map(m=>({m,k:rnd()})).sort((a,b)=>a.k-b.k).find(x=>!pick.some(p=>p.m===x.m));if(extra)pick.push({m:extra.m,id})}
+  S.rp={k:key,c:id,items:pick};
+  return pick;
+}
+const doneRound=(id,m)=>((S.rd||{})[roundKey()]||[]).includes(id+":"+m);
+const roundsToday=()=>Object.entries(S.rd||{}).filter(([k,v])=>k.startsWith(today()+"h")&&v.length>=3).length;
+const nextDrill=()=>{const d=todayPlan().find(x=>!doneToday(x.id,x.m));if(d)return d;const r=roundPlan().find(x=>!doneRound(x.id,x.m));return r?{...r,round:true}:null};
 function streak(){let d=today();if(!S.days[d])d=addDays(d,-1);let n=0;while(S.days[d]){n++;d=addDays(d,-1)}return n}
 
 function setSync(t){$("#sync").textContent=t}
@@ -473,6 +491,8 @@ function vToday(){
   $("#below").innerHTML=`<div class="cols"><div>
     <h3>${allDone?"Today's drills are done. Well done.":"Today's drills"}</h3>${allDone?`<div class="row" style="margin:0 0 14px"><button class="pri" data-go="games">Play a word game</button></div>`:""}
     <div class="plan">${plan.map(x=>{const dn=doneToday(x.id,x.m);return `<button class="item${dn?" done":""}" data-drill="${x.m}" data-id="${x.id}"><span class="ck">${dn?"✓":""}</span><span><b>${esc(label(x.m))}</b><small>${x.id!==id?"Review "+esc(VERSES[x.id][0]):esc(MODES[x.m].desc)}</small></span><span class="go">${dn?"Again":"Start"}</span></button>`}).join("")}</div>
+    <h3 class="sp">Practice round</h3>
+    ${allDone?(()=>{const rp=roundPlan(),rdone=rp.every(x=>doneRound(x.id,x.m)),h=new Date().getHours();return `<p class="note" style="margin:-6px 0 12px">${rdone?`Round complete. A new one starts at ${hourLabel((h+1)%24)}.`:`A new round every hour, aimed at your weakest methods. This one runs until ${hourLabel((h+1)%24)}.`}${roundsToday()?` Rounds finished today: ${roundsToday()}.`:""}</p><div class="plan">${rp.map(x=>{const dn=doneRound(x.id,x.m);return `<button class="item${dn?" done":""}" data-drill="${x.m}" data-id="${x.id}" data-round="1"><span class="ck">${dn?"✓":""}</span><span><b>${esc(label(x.m))}</b><small>${x.id!==id?"Review "+esc(VERSES[x.id][0]):esc(MODES[x.m].desc)}</small></span><span class="go">${dn?"Again":"Start"}</span></button>`}).join("")}</div>`})():`<p class="note" style="margin:-6px 0 0">Finish today's drills to unlock a fresh round of practice every hour.</p>`}
     <h3 class="sp">Every method</h3>
     <div class="grid">${ORDER.map(mo=>{const b=best(id)[mo];return `<button class="mode" data-drill="${mo}" data-id="${id}"><b>${esc(label(mo))}</b><small><span>${esc(MODES[mo].desc)}</span></small><small><span>${b!=null?"Best "+Math.round(b*100)+"%":"Not tried yet"}</span></small></button>`}).join("")}</div>
   </div><aside class="side">
@@ -677,10 +697,11 @@ function flash(el,id){
 }
 function finish(score,extra=""){
   const {mode,id}=view,before=mastery(id),wasMem=memorized(id);
+  if(view.rk){S.rd=S.rd||{};for(const k of Object.keys(S.rd))if(!k.startsWith(today()))delete S.rd[k];const a=S.rd[view.rk]||(S.rd[view.rk]=[]);if(!a.includes(id+":"+mode))a.push(id+":"+mode)}
   record(id,mode,score);
   const after=mastery(id),pct=Math.round(score*100),nx=nextDrill();
   const msg=memorized(id)&&!wasMem?"Memorized. This verse is yours.":pct>=95?"Word-perfect.":pct>=80?"Very close.":pct>=60?"Getting there.":"A good start. Repetition is the work.";
-  $("#dz").innerHTML=`<div class="result"><div class="score">${pct}<small>%</small></div><p class="msg">${msg}</p>${extra}${meterHTML(after,`Mastery of ${esc(VERSES[id][0])}${after>before?` · up from ${before}%`:""}`)}<div class="row">${nx?`<button class="pri" data-drill="${nx.m}" data-id="${nx.id}">Next: ${esc(label(nx.m))}</button>`:""}<button class="ghost" data-drill="${mode}" data-id="${id}">Try again</button><button class="${nx?"ghost":"pri"}" data-go="today">Back to this week</button></div></div>`;
+  $("#dz").innerHTML=`<div class="result"><div class="score">${pct}<small>%</small></div><p class="msg">${msg}</p>${extra}${meterHTML(after,`Mastery of ${esc(VERSES[id][0])}${after>before?` · up from ${before}%`:""}`)}<div class="row">${nx?`<button class="pri" data-drill="${nx.m}" data-id="${nx.id}"${nx.round?' data-round="1"':""}>${nx.round?"Practice round":"Next"}: ${esc(label(nx.m))}</button>`:""}<button class="ghost" data-drill="${mode}" data-id="${id}">Try again</button><button class="${nx?"ghost":"pri"}" data-go="today">Back to this week</button></div></div>`;
 }
 
 /* ---------- games ---------- */
@@ -861,11 +882,13 @@ document.addEventListener("click",e=>{
   if(s){speak(+s.dataset.speak);return}
   if(p){const w=wk()%N,j=S.plan.indexOf(+p.dataset.pick);[S.plan[w],S.plan[j]]=[S.plan[j],S.plan[w]];save();view={name:"today"};render();window.scrollTo(0,0);return}
   const gm=e.target.closest("[data-game]");if(gm){view={name:"game",kind:gm.dataset.game};render();$("#stage").scrollIntoView({block:"start"});return}
-  if(d){view={name:"drill",mode:d.dataset.drill,id:+d.dataset.id};render();$("#stage").scrollIntoView({block:"start"});return}
+  if(d){view={name:"drill",mode:d.dataset.drill,id:+d.dataset.id,rk:d.dataset.round?roundKey():null};render();$("#stage").scrollIntoView({block:"start"});return}
   if(g){view={name:g.dataset.go};confirmErase=false;render();window.scrollTo(0,0)}
 });
-let lastDay=today();
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&today()!==lastDay){lastDay=today();if(view.name!=="drill")render()}});
+let lastKey=roundKey();
+const tick=()=>{if(roundKey()!==lastKey){lastKey=roundKey();if(view.name==="today"||view.name==="progress")render()}};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
+setInterval(tick,30000);
 render();
 connect();
 }
