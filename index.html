@@ -185,7 +185,7 @@ textarea{font:20px/1.5 "EB Garamond",serif;resize:vertical}
 .vrow details p{white-space:normal}
 .chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px;cursor:pointer}
 .chk input{width:22px;height:22px;accent-color:var(--btn)}
-.ggrid{max-width:980px;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ggrid{max-width:980px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
 .gcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px}
 .gcard p{margin:0 0 6px}
 .card.game{padding:clamp(14px,3vw,36px)}
@@ -217,6 +217,17 @@ textarea{font:20px/1.5 "EB Garamond",serif;resize:vertical}
 .cl button{width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:8px 10px;min-height:44px;font-size:16px;line-height:1.45}
 .cl button.on{background:var(--giltsoft)}
 .cl b{margin-right:6px}
+.mrefs{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:2;background:var(--paper);padding:6px 0 12px}
+.mref{min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel);font-weight:600;font-size:15px}
+.mvs{display:grid;gap:10px}
+.mv{text-align:left;padding:12px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);font:400 18px/1.45 "EB Garamond",Georgia,serif;min-height:48px}
+.mtag{display:block;font:600 14px Figtree,sans-serif;color:var(--ok)}
+.mtag:empty{display:none}
+.mref:hover,.mv:hover{border-color:var(--gilt)}
+.msel{border-color:var(--btn)!important;box-shadow:0 0 0 2px var(--btn)}
+.mok{border-color:var(--ok)!important;background:var(--okbg);cursor:default}
+.mref.mok{opacity:.55}
+.mno{animation:sh .35s;border-color:var(--bad)!important}
 .gwin{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
 .foot{padding-top:0;color:var(--mute);font-size:13px;text-align:center}
 .foot p{max-width:980px;margin:0 auto;border-top:1px solid var(--line);padding-top:18px}
@@ -772,7 +783,7 @@ const opening=id=>{const w=VERSES[id][1].replace(/^[“‘"']+/,"").split(/\s+/)
 const gs=k=>{S.g=S.g||{};return S.g[k]||(S.g[k]={n:0,best:0})};
 function gameWon(k,secs,hints){const g=gs(k);g.n++;if(!hints&&(!g.best||secs<g.best))g.best=secs;save()}
 function startTimer(){const t0=Date.now();clearInterval(gameTimer);gameTimer=setInterval(()=>{const e=$("#gt");if(e)e.textContent=mmss(Math.round((Date.now()-t0)/1000));else clearInterval(gameTimer)},1000);return()=>Math.round((Date.now()-t0)/1000)}
-const GAMES={wf:{name:"Word find",desc:"A 12 by 12 grid with words hidden in every direction, even backwards. There is no word list: the verse is shown with gaps, and you work out which words to hunt for."},cw:{name:"Crossword",desc:"Clues are lines from your verses with a word missing, plus which book a verse is from and who wrote it."}};
+const GAMES={wf:{name:"Word find",desc:"A 12 by 12 grid with words hidden in every direction, even backwards. There is no word list: the verse is shown with gaps, and you work out which words to hunt for."},cw:{name:"Crossword",desc:"Clues are lines from your verses with a word missing, plus which book a verse is from and who wrote it."},mt:{name:"Match-up test",desc:"Up to six of your verses and six references, shuffled. Match every verse to where it's found. Wrong matches count against you."}};
 
 function vGames(){
   const pool=poolIds(),allDone=todayPlan().every(x=>doneToday(x.id,x.m));
@@ -783,7 +794,9 @@ function vGames(){
     <label class="chk"><input type="checkbox" id="allv"${S.allv?" checked":""}> Include all ${N} verses, even ones I haven't reached yet</label>
   </article>`;
   $("#allv").onchange=e=>{S.allv=e.target.checked;save();vGames()};
-  $("#below").innerHTML=`<div class="ggrid">${Object.entries(GAMES).map(([k,g])=>{const st=gs(k);return `<div class="gcard"><h3>${g.name}</h3><p>${g.desc}</p><p class="note">${st.n?`Solved ${st.n} · best ${st.best?mmss(st.best):"not set yet"} without hints`:"Not played yet"}</p><div class="row"><button class="pri" data-game="${k}">New ${g.name.toLowerCase()}</button></div></div>`}).join("")}</div>`;
+  $("#below").innerHTML=`<div class="ggrid">${Object.entries(GAMES).map(([k,g])=>{const st=gs(k),locked=k==="mt"&&pool.length<3;
+    const stat=k==="mt"?(st.n?`Taken ${st.n} time${st.n>1?"s":""} · best ${st.top||0}%`:"Not taken yet"):(st.n?`Solved ${st.n} · best ${st.best?mmss(st.best):"not set yet"} without hints`:"Not played yet");
+    return `<div class="gcard"><h3>${g.name}</h3><p>${g.desc}</p><p class="note">${locked?`Unlocks in week 3, once you've reached three verses. You're on ${pool.length}.`:stat}</p><div class="row">${locked?"":`<button class="pri" data-game="${k}">${k==="mt"?"Take the test":"New "+g.name.toLowerCase()}</button>`}</div></div>`}).join("")}</div>`;
 }
 function gameShell(k,title){
   $("#stage").innerHTML=`<article class="card game"><div class="dhead"><button class="ghost" data-go="games">‹ Games</button><h2>${title}</h2><span class="r" id="gt">0:00</span></div><div id="gz"></div></article>`;
@@ -846,6 +859,29 @@ function vWordFind(){
   $("#wl").onclick=e=>{if(!listShown){hints++;listShown=true}e.target.remove();drawList()};
 }
 
+function vMatch(){
+  const el=gameShell("mt","Match-up test"),secs=startTimer(),cur=curId(),pool=poolIds();
+  const ids=shuffle([cur,...shuffle(pool.filter(i=>i!==cur)).slice(0,5)]);
+  const short=id=>{const w=VERSES[id][1].split(/\s+/);return w.slice(0,16).join(" ")+(w.length>16?"…":"")};
+  let sel=null,miss=0,done=0;
+  el.innerHTML=`<p class="hint" style="margin:0 0 12px">Tap a reference, then the verse it belongs to. Either order works.</p>
+    <div class="mrefs" id="mr">${shuffle(ids).map(id=>`<button class="mref" data-m="${id}">${esc(VERSES[id][0])}</button>`).join("")}</div>
+    <div class="mvs" id="mv">${ids.map(id=>`<button class="mv" data-m="${id}"><span class="mtag"></span>${esc(short(id))}</button>`).join("")}</div>
+    <p class="stat" id="ms">0 of ${ids.length} matched</p>`;
+  const clear=()=>{el.querySelectorAll(".msel").forEach(x=>x.classList.remove("msel"));sel=null};
+  el.onclick=e=>{
+    const b=e.target.closest(".mref,.mv");if(!b||b.classList.contains("mok"))return;
+    if(!sel||sel.className.split(" ")[0]===b.className.split(" ")[0]){clear();sel=b;b.classList.add("msel");return}
+    const a=sel;clear();
+    if(a.dataset.m===b.dataset.m){done++;[a,b].forEach(x=>x.classList.add("mok"));const v=a.classList.contains("mv")?a:b;v.querySelector(".mtag").textContent=VERSES[+v.dataset.m][0];
+      $("#ms").textContent=`${done} of ${ids.length} matched${miss?` · ${miss} wrong`:""}`;
+      if(done===ids.length){clearInterval(gameTimer);const sc=Math.round(clamp(1-miss/ids.length)*100),t=secs(),g=gs("mt");g.n++;g.top=Math.max(g.top||0,sc);save();
+        const box=document.createElement("div");box.className="result gwin";
+        box.innerHTML=`<div class="score">${sc}<small>%</small></div><p class="msg">${sc===100?"Every verse matched first time.":`${miss} wrong match${miss>1?"es":""} along the way.`}</p><p class="note">Took ${mmss(t)}. Best score: ${g.top}%.</p><div class="row"><button class="pri" data-game="mt">Take it again</button><button class="ghost" data-go="games">All games</button></div>`;
+        el.appendChild(box);box.scrollIntoView({block:"nearest",behavior:"smooth"})}}
+    else{miss++;[a,b].forEach(x=>{x.classList.remove("mno");void x.offsetWidth;x.classList.add("mno")});$("#ms").textContent=`${done} of ${ids.length} matched · ${miss} wrong`}
+  };
+}
 function crossCands(){
   const pool=poolIds(),cur=curId(),out=[],seen=new Set(),blanks=[],extra=[];
   const add=(a,clue)=>{a=a.toUpperCase().replace(/[^A-Z]/g,"");if(a.length<3||a.length>11||seen.has(a))return;seen.add(a);out.push({a,clue})};
@@ -932,7 +968,7 @@ function vCrossword(){
 function render(){
   clearInterval(gameTimer);$("#below").onclick=null;
   document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("on",b.dataset.go===view.name||(view.name==="drill"&&b.dataset.go==="today")||(view.name==="game"&&b.dataset.go==="games")));
-  if(view.name==="drill")vDrill();else if(view.name==="progress")vProgress();else if(view.name==="verses")vVerses();else if(view.name==="games")vGames();else if(view.name==="game")(view.kind==="cw"?vCrossword:vWordFind)();else vToday();
+  if(view.name==="drill")vDrill();else if(view.name==="progress")vProgress();else if(view.name==="verses")vVerses();else if(view.name==="games")vGames();else if(view.name==="game")(view.kind==="cw"?vCrossword:view.kind==="mt"?vMatch:vWordFind)();else vToday();
 }
 document.addEventListener("click",e=>{
   const g=e.target.closest("[data-go]"),d=e.target.closest("[data-drill]"),s=e.target.closest("[data-speak]"),p=e.target.closest("[data-pick]");
