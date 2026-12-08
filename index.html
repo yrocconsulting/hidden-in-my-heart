@@ -168,6 +168,9 @@ textarea{font:20px/1.5 "EB Garamond",serif;resize:vertical}
 .brow span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .set{display:grid;gap:16px;max-width:520px}
 .blink{display:inline-flex;align-items:center;text-decoration:none}
+.which{background:var(--giltsoft);border-radius:10px;padding:12px 14px;margin:0 0 16px}
+.which p{margin:0 0 8px;font-size:16px}
+.which .ghost{min-height:40px;padding:6px 14px;font-size:14px;background:var(--paper)}
 .danger{color:var(--bad);border-color:var(--bad)}
 .about{max-width:980px;margin:clamp(32px,5vw,56px) auto 0;padding-top:28px;border-top:1px solid var(--line)}
 .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 24px;margin:6px 0 20px}
@@ -393,6 +396,17 @@ function refCheck(input,id){
   const bits=[bk?"book right":"book wrong",ch?"chapter right":"chapter wrong",vs?(part?"verse right, but it runs to "+t.v2:"verse right"):"verse wrong"];
   return{s,html:`<p class="stat">You wrote “${esc(input.trim())}”. ${s===1?"Exactly right":`It's <b>${esc(ans)}</b>: ${bits.join(", ")}`}.</p>`};
 }
+const whichVerse=id=>{const pos=S.plan.indexOf(id),w=wk();if(id===curId())return "This week's verse";if(w>0&&id===idAt(w-1))return `Last week's verse (week ${pos+1})`;return `Your verse from week ${pos+1}`};
+function clueBox(el,id){
+  const a=ABOUT[VERSES[id][0]],st=VERSES[id][1].split(/\s+/).slice(0,3).join(" ");let n=0;
+  const box=document.createElement("div");box.className="which";
+  box.innerHTML=`<p><b>Write out:</b> ${esc(whichVerse(id))}</p><button class="ghost" id="clue">Need a clue?</button><p class="note" id="cluet" style="margin:6px 0 0"></p>`;
+  el.prepend(box);
+  box.querySelector("#clue").onclick=e=>{n++;const t=box.querySelector("#cluet");
+    if(n===1&&a){const nb=x=>x.replace(/\s*\([^)]*\)/g,"").replace(/^The /,"the ");t.textContent=`Written by ${nb(a[0])}, to ${nb(a[1]).replace(/^./,c=>c.toLowerCase())}.`}
+    else{n=Math.max(n,2);t.textContent=(a?t.textContent+" ":"")+`It begins: “${st.replace(/^[“‘]+/,"")}…”`;e.target.remove()}};
+  return()=>n;
+}
 const markRef=id=>{(S.v[id]||(S.v[id]={b:{},n:0})).rk=true};
 const $=s=>document.querySelector(s);
 
@@ -606,7 +620,7 @@ function vVerses(){
 /* ---------- drills ---------- */
 function vDrill(){
   const {mode,id}=view,M=MODES[mode];
-  $("#stage").innerHTML=`<article class="card"><div class="dhead"><button class="ghost" data-go="today">‹ This week</button><h2>${esc(label(mode))}</h2><span class="r">${mode==="ref"?"5 questions":HIDEREF.has(mode)?"Reference hidden":esc(VERSES[id][0])}</span></div><div id="dz"></div></article>`;
+  $("#stage").innerHTML=`<article class="card"><div class="dhead"><button class="ghost" data-go="today">‹ This week</button><h2>${esc(label(mode))}</h2><span class="r">${mode==="ref"?"5 questions":mode==="name"?"Reference hidden":(mode==="type"||mode==="first")?"":HIDEREF.has(mode)?esc(whichVerse(id)):esc(VERSES[id][0])}</span></div><div id="dz"></div></article>`;
   $("#below").innerHTML=`<p class="why"><b>Why this works.</b> ${esc(M.why)}</p>`;
   const el=$("#dz");
   ({read,blanks1:(e,i)=>blanks(e,i,1),blanks2:(e,i)=>blanks(e,i,2),blanks3:(e,i)=>blanks(e,i,3),build,cues,fade,first,type:typeIt,name:nameRef,ref:refQuiz,flash})[mode](el,id);
@@ -677,6 +691,7 @@ function fade(el,id){
 function first(el,id){
   const ws=words(id),n=ws.length;let pos=0,mist=0,missed=0,here=0;
   el.innerHTML=`<p class="text" id="fl">${ws.map((w,i)=>`<span class="fw hid${i?"":" cur"}">${esc(w)}</span>`).join(" ")}</p><label class="typein"><span>Type the first letter of each word</span><input id="fk" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label><p class="stat" id="fs">Word 1 of ${n}</p><p class="hint">Three wrong letters on one word reveal it for you.</p>`;
+  const clues=clueBox(el,id);
   const sp=[...el.querySelectorAll(".fw")],inp=$("#fk");
   const reveal=cls=>{sp[pos].classList.remove("hid","cur","err");if(cls)sp[pos].classList.add(cls);pos++;here=0;if(pos<n)sp[pos].classList.add("cur")};
   const key=ch=>{
@@ -684,13 +699,14 @@ function first(el,id){
     if(ch.toLowerCase()===norm(ws[pos]).charAt(0))reveal("");
     else{mist++;here++;sp[pos].classList.add("err");if(here>=3){missed++;reveal("miss")}}
     $("#fs").textContent=pos<n?`Word ${pos+1} of ${n} · ${mist} wrong letter${mist===1?"":"s"}`:`Done · ${mist} wrong letter${mist===1?"":"s"}`;
-    if(pos>=n){inp.disabled=true;setTimeout(()=>finish(clamp(1-(missed+.2*mist)/n)),700)}
+    if(pos>=n){inp.disabled=true;setTimeout(()=>finish(clamp(1-(missed+.2*mist)/n-.05*clues())),700)}
   };
   inp.oninput=()=>{const v=inp.value;inp.value="";for(const ch of v)key(ch)};
   setTimeout(()=>{if(inp.isConnected)inp.focus({preventScroll:true})},50);
 }
 function typeIt(el,id){
   el.innerHTML=`<label class="lbl" for="rf">Reference</label><input id="rf" type="text" placeholder="Book chapter:verse" autocomplete="off" autocapitalize="words" spellcheck="false" style="max-width:300px"><label class="lbl" for="ta" style="margin-top:14px">The verse, from memory</label><textarea id="ta" rows="5" autocapitalize="sentences" spellcheck="false" placeholder="Start typing…"></textarea><div class="row" id="tr"><button class="pri" id="chk">Check my verse</button></div><p class="hint">The reference counts for a fifth of the score. Every word counts; punctuation and capital letters don't.</p><div id="out"></div>`;
+  const clues=clueBox(el,id);
   $("#chk").onclick=()=>{
     const exp=words(id),en=exp.map(norm),got=$("#ta").value.replace(/[—–]/g," ").split(/\s+/).map(norm).filter(Boolean);
     if(!got.length){$("#ta").focus();return}
@@ -698,8 +714,8 @@ function typeIt(el,id){
     const a=en.length,b=got.length,L=Array.from({length:a+1},()=>new Array(b+1).fill(0));
     for(let i=a-1;i>=0;i--)for(let j=b-1;j>=0;j--)L[i][j]=en[i]===got[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
     const hit=new Set();let i=0,j=0;while(i<a&&j<b){if(en[i]===got[j]){hit.add(i);i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
-    const extra=Math.max(0,(b-hit.size)-(a-hit.size)),score=clamp(.8*clamp((hit.size-.5*extra)/a)+.2*rc.s);if(rc.s===1)markRef(id);
-    const diff=`<p class="text diff">${exp.map((w,k)=>`<span class="${hit.has(k)?"got":"miss"}">${esc(w)}</span>`).join(" ")}</p><p class="stat">${hit.size} of ${a} words right${extra?`, ${extra} extra`:""}. Underlined words were missed or misspelled.</p>${rc.html}`;
+    const extra=Math.max(0,(b-hit.size)-(a-hit.size)),score=clamp(.8*clamp((hit.size-.5*extra)/a)+.2*rc.s-.05*clues());if(rc.s===1)markRef(id);
+    const diff=`<p class="text diff">${exp.map((w,k)=>`<span class="${hit.has(k)?"got":"miss"}">${esc(w)}</span>`).join(" ")}</p><p class="stat">${hit.size} of ${a} words right${extra?`, ${extra} extra`:""}. Underlined words were missed or misspelled.${clues()?` ${clues()} clue${clues()>1?"s":""} used.`:""}</p>${rc.html}`;
     finish(score,diff);
   };
   setTimeout(()=>{const t=$("#rf");if(t)t.focus({preventScroll:true})},50);
